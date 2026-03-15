@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Allee & Bilder</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: sans-serif; margin: 0; text-align: center; }
+        .container { display: flex; flex-direction: column; align-items: center; padding: 20px; min-height: 100vh; }
+        
+        /* Video-Link-Bereich */
+        .video-link-container { margin-bottom: 20px; }
+        .video-link { color: #aaa; text-decoration: underline; cursor: pointer; font-size: 1.2rem; }
+        .video-link:hover { color: white; }
+
+        /* Bilder-Bereich */
+        h2 { color: #aaa; margin-top: 0; margin-bottom: 15px; }
+        #viewer { max-width: 90%; max-height: 60vh; border: 2px solid #444; margin-bottom: 20px; transition: opacity 0.2s; }
+        
+        .controls { margin: 20px 0; display: flex; gap: 15px; justify-content: center; }
+        button { padding: 12px 24px; font-size: 1rem; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        button:hover { background: #444; }
+
+        /* Modaler Dialog-Stil */
+        .modal { display: none; /* Versteckt standardmäßig */ position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); /* Schwarzer Hintergrund mit Transparenz */ }
+        .modal-content { background-color: #1a1a1a; margin: 10% auto; padding: 20px; border: 1px solid #444; width: 80%; max-width: 800px; text-align: center; border-radius: 8px; position: relative; }
+        .close-button { color: #aaa; position: absolute; right: 15px; top: 5px; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close-button:hover, .close-button:focus { color: white; text-decoration: none; cursor: pointer; }
+        video { width: 100%; height: auto; border: 1px solid #444; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="video-link-container">
+            <span class="video-link" onclick="openVideo()">Video Allee</span>
+        </div>
+
+        <h2>Bildergalerie</h2>
+        
+        <div class="controls">
+            <button onclick="changeImage(-1)">❮ Zurück</button>
+            <button onclick="changeImage(1)">Weiter ❯</button>
+        </div>
+        <img id="viewer" src="" alt="Lade Bild...">
+    </div>
+
+    <div id="videoModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeVideo()">&times;</span>
+            <h2>Video Allee</h2>
+            <video id="alleeVideo" controls>
+                <source src="/lamiapiccolabellezza/assets/pics/20230507_111921.mp4" type="video/mp4">
+                Dein Browser unterstützt kein Video-Tag.
+            </video>
+        </div>
+    </div>
+
+    <script>
+        let images = [], index = 0;
+        let touchStartX = 0, touchEndX = 0;
+
+        fetch('/lamiapiccolabellezza/api/images')
+            .then(r => r.json())
+            .then(data => {
+                // Nur Bilder filtern (falls das Video in der Liste auftaucht)
+                images = data.filter(file => !file.endsWith('.mp4'));
+                if (images.length > 0) updateImage();
+            });
+
+        function changeImage(direction) {
+            index = (index + direction + images.length) % images.length;
+            updateImage();
+        }
+
+        function updateImage() {
+            const img = document.getElementById('viewer');
+            img.style.opacity = 0;
+            setTimeout(() => {
+                img.src = '/lamiapiccolabellezza/assets/pics/' + images[index];
+                img.style.opacity = 1;
+            }, 200);
+        }
+
+        // Swipe-Logik für Bilder
+        document.getElementById('viewer').addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX);
+        document.getElementById('viewer').addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            if (touchEndX < touchStartX - 50) changeImage(1);
+            if (touchEndX > touchStartX + 50) changeImage(-1);
+        });
+
+        // Modaler Dialog-Logik
+        const modal = document.getElementById("videoModal");
+        const video = document.getElementById("alleeVideo");
+
+        function openVideo() {
+            modal.style.display = "block";
+            // Optional: Startet das Video automatisch beim Öffnen
+            // video.play(); 
+        }
+
+        function closeVideo() {
+            modal.style.display = "none";
+            // Stoppt das Video beim Schließen
+            video.pause();
+            video.currentTime = 0; // Setzt es auf den Anfang zurück
+        }
+
+        // Schließt den Dialog auch, wenn man außerhalb des Inhalts klickt
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeVideo();
+            }
+        }
+    </script>
+</body>
+</html>
